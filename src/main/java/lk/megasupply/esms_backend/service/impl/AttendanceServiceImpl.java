@@ -3,11 +3,14 @@ package lk.megasupply.esms_backend.service.impl;
 import lk.megasupply.esms_backend.dto.AttendanceDto;
 import lk.megasupply.esms_backend.dto.ManualAttendanceRequestDto;
 import lk.megasupply.esms_backend.entity.Attendance;
+import lk.megasupply.esms_backend.entity.PayrollRecord;
 import lk.megasupply.esms_backend.entity.User;
 import lk.megasupply.esms_backend.enums.AttendanceStatus;
+import lk.megasupply.esms_backend.enums.PayrollStatus;
 import lk.megasupply.esms_backend.exception.BadRequestException;
 import lk.megasupply.esms_backend.exception.ResourceNotFoundException;
 import lk.megasupply.esms_backend.repository.AttendanceRepository;
+import lk.megasupply.esms_backend.repository.PayrollRecordRepository;
 import lk.megasupply.esms_backend.repository.UserRepository;
 import lk.megasupply.esms_backend.service.AttendanceService;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +30,7 @@ public class AttendanceServiceImpl implements AttendanceService {
 
     private final AttendanceRepository attendanceRepository;
     private final UserRepository userRepository;
+    private final PayrollRecordRepository payrollRecordRepository;
 
     // Grace period limit: 08:45 AM
     private static final LocalTime LATE_THRESHOLD = LocalTime.of(8, 45);
@@ -44,6 +48,10 @@ public class AttendanceServiceImpl implements AttendanceService {
         // දැනටමත් record එකක් තිබේදැයි පරීක්ෂා කිරීම
         Attendance attendance = attendanceRepository.findByUserIdAndDate(user.getId(), today)
                 .orElse(null);
+
+        if (attendance != null && attendance.getStatus() == AttendanceStatus.ON_LEAVE) {
+            throw new BadRequestException("You are on approved leave today. Contact the Owner if you need to change this.");
+        }
 
         if (attendance != null && attendance.getCheckInTime() != null) {
             throw new BadRequestException("You have already checked in today at " + attendance.getCheckInTime());
@@ -93,6 +101,11 @@ public class AttendanceServiceImpl implements AttendanceService {
 
         // වැඩ කළ පැය ගණන සහ අතිකාල (OT) ගණනය
         long minutesWorked = Duration.between(attendance.getCheckInTime(), now).toMinutes();
+
+        if (minutesWorked < 0) {
+            throw new BadRequestException("Check-out time cannot be earlier than check-in time.");
+        }
+
         double hoursWorked = Math.round((minutesWorked / 60.0) * 100.0) / 100.0;
         attendance.setWorkingHours(hoursWorked);
 
@@ -155,6 +168,13 @@ public class AttendanceServiceImpl implements AttendanceService {
     public AttendanceDto manualMark(ManualAttendanceRequestDto dto) {
         User user = userRepository.findById(dto.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + dto.getUserId()));
+
+        PayrollRecord lockedPayroll = payrollRecordRepository
+                .findByUserIdAndPayrollYearAndPayrollMonth(user.getId(), dto.getDate().getYear(), dto.getDate().getMonthValue())
+                .orElse(null);
+        if (lockedPayroll != null && lockedPayroll.getStatus() != PayrollStatus.DRAFT) {
+            throw new BadRequestException("Cannot modify attendance for a month whose payroll is already " + lockedPayroll.getStatus().name() + ".");
+        }
 
         Attendance attendance = attendanceRepository.findByUserIdAndDate(dto.getUserId(), dto.getDate())
                 .orElse(new Attendance());

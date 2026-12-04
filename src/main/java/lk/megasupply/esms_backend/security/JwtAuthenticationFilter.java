@@ -1,6 +1,6 @@
 package lk.megasupply.esms_backend.security;
 
-import io.jsonwebtoken.ExpiredJwtException;
+import io.jsonwebtoken.JwtException;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -50,7 +50,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
         // 4. අපේ JwtService එක හරහා ටෝකන් එකෙන් Username එක අරගන්නවා
         try {
             username = jwtService.extractUsername(jwt);
-        } catch (ExpiredJwtException e) {
+        } catch (JwtException e) {
             // ඊළඟ ෆිල්ටර් එකට යැව්වාම Spring Security මගින් මෙය 401 Unauthorized ලෙස යවයි
             filterChain.doFilter(request, response);
             return;
