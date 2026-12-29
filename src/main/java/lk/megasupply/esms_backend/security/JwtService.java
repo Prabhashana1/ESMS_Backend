@@ -18,15 +18,15 @@ import java.util.function.Function;
 @Service
 public class JwtService {
 
-    // application.properties එකෙන් අර secret-key එක මෙතනට ගන්නවා
+    // Secret key loaded from application.properties
     @Value("${application.security.jwt.secret-key}")
     private String secretKey;
 
-    // application.properties එකෙන් expiration time එක ගන්නවා
+    // Token expiration time (in milliseconds) loaded from application.properties
     @Value("${application.security.jwt.expiration}")
     private long jwtExpiration;
 
-    // 1. ටෝකන් එකෙන් Username එක අරගන්නා Method එක
+    // 1. Extract the username from the JWT token
     public String extractUsername(String token) {
         return extractClaim(token, Claims::getSubject);
     }
@@ -36,7 +36,7 @@ public class JwtService {
         return claimsResolver.apply(claims);
     }
 
-    // 2. අලුත් ටෝකන් එකක් හදන Method එක
+    // 2. Generate a new JWT token for the user
     public String generateToken(UserDetails userDetails) {
         return generateToken(new HashMap<>(), userDetails);
     }
@@ -44,14 +44,14 @@ public class JwtService {
     public String generateToken(Map<String, Object> extraClaims, UserDetails userDetails) {
         return Jwts.builder()
                 .setClaims(extraClaims)
-                .setSubject(userDetails.getUsername()) // Username එක ඇතුලත් කිරීම
-                .setIssuedAt(new Date(System.currentTimeMillis())) // හැදූ වෙලාව
-                .setExpiration(new Date(System.currentTimeMillis() + jwtExpiration)) // Expire වෙන වෙලාව
-                .signWith(getSignInKey(), SignatureAlgorithm.HS256) // අර Secret Key එකෙන් ලොක් කිරීම
+                .setSubject(userDetails.getUsername()) // Set username as token subject
+                .setIssuedAt(new Date(System.currentTimeMillis())) // Token issued timestamp
+                .setExpiration(new Date(System.currentTimeMillis() + jwtExpiration)) // Token expiration timestamp
+                .signWith(getSignInKey(), SignatureAlgorithm.HS256) // Sign token with HS256 secret key
                 .compact();
     }
 
-    // 3. එවන ටෝකන් එක නිවැරදිද සහ කල් ඉකුත් වෙලා නැද්ද කියලා බලන Method එක
+    // 3. Validate that the token matches the user and is not expired
     public boolean isTokenValid(String token, UserDetails userDetails) {
         final String username = extractUsername(token);
         return (username.equals(userDetails.getUsername())) && !isTokenExpired(token);

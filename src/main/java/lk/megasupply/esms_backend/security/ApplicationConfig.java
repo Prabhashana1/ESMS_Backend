@@ -14,34 +14,34 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
-@Configuration // මේක Configuration class එකක් කියලා Spring එකට කියනවා
+@Configuration // Marks this class as a Spring configuration class
 @RequiredArgsConstructor
 public class ApplicationConfig {
 
     private final UserRepository userRepository;
 
-    // 1. Database එකෙන් User ව හොයාගන්න විදිහ Spring Security එකට කියලා දෙනවා
+    // 1. Tells Spring Security how to load user details from the database
     @Bean
     public UserDetailsService userDetailsService() {
         return username -> userRepository.findByUsername(username)
                 .orElseThrow(() -> new UsernameNotFoundException("User not found in the system"));
     }
 
-    // 2. දත්ත ගන්නේ කොහෙන්ද සහ Password එක බලන්නේ කොහොමද කියලා Provider කෙනෙක් හදනවා
+    // 2. Creates the authentication provider with user lookup and password encoder
     @Bean
     public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider(userDetailsService());
-        authProvider.setPasswordEncoder(passwordEncoder()); // Password එක Hash කරන විදිහ පහලින් දීලා තියෙනවා
+        authProvider.setPasswordEncoder(passwordEncoder()); // Uses BCrypt encoder defined below
         return authProvider;
     }
 
-    // 3. Login වෙනකොට User ගේ විස්තර හරියටම පරීක්ෂා කරන මැනේජර්ව හදනවා
+    // 3. Exposes the AuthenticationManager used to verify login credentials
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 
-    // 4. Passwords Database එකේ Save කරද්දී Encrypt කරලා (BCrypt) Save කරන්න මේක පාවිච්චි කරනවා
+    // 4. Encodes passwords using BCrypt before saving them to the database
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();

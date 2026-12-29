@@ -16,7 +16,7 @@ public class UserDto {
     private String role;
     private String designation;
     private boolean isActive;
-    private LocalDateTime createdAt; // User Register වුණ දවස
+    private LocalDateTime createdAt; // Date and time when the user registered
 
     @JsonProperty("isActive")
     public boolean isActive() {

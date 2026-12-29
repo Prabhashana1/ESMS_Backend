@@ -23,7 +23,6 @@ public class LeaveRequestController {
 
     private final LeaveRequestService leaveRequestService;
 
-    // සේවකයා නිවාඩු ඉල්ලුම් කිරීම
     @PostMapping
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<LeaveRequestDto> applyLeave(
@@ -32,14 +31,13 @@ public class LeaveRequestController {
         return new ResponseEntity<>(leaveRequestService.applyLeave(authentication.getName(), dto), HttpStatus.CREATED);
     }
 
-    // සේවකයාගේ තමන්ගේ Leave Requests බැලීම
     @GetMapping("/my")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<List<LeaveRequestDto>> getMyLeaves(Authentication authentication) {
         return ResponseEntity.ok(leaveRequestService.getMyLeaves(authentication.getName()));
     }
 
-    // සේවකයාගේ මාසික + වාර්ෂික Leave Balance බැලීම
+
     @GetMapping("/my-balance")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<LeaveBalanceDto> getMyBalance(
@@ -52,7 +50,7 @@ public class LeaveRequestController {
         return ResponseEntity.ok(leaveRequestService.getMyLeaveBalance(authentication.getName(), targetYear, targetMonth));
     }
 
-    // සේවකයාගේ PENDING Leave Request එකක් Cancel කිරීම
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<Void> cancelMyLeave(
@@ -62,7 +60,7 @@ public class LeaveRequestController {
         return ResponseEntity.noContent().build();
     }
 
-    // OWNER ONLY: සියලුම සේවකයින්ගේ Leave Requests බැලීම
+
     @GetMapping
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<LeaveRequestDto>> getAllLeaves(
@@ -70,7 +68,7 @@ public class LeaveRequestController {
         return ResponseEntity.ok(leaveRequestService.getAllLeaves(status));
     }
 
-    // OWNER ONLY: ඕනෑම සේවකයෙකුගේ Leave Balance බැලීම
+
     @GetMapping("/balance/{userId}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<LeaveBalanceDto> getUserBalance(
@@ -83,7 +81,7 @@ public class LeaveRequestController {
         return ResponseEntity.ok(leaveRequestService.getUserLeaveBalance(userId, targetYear, targetMonth));
     }
 
-    // OWNER ONLY: Leave Request එකක් Approve හෝ Reject කිරීම
+
     @PatchMapping("/{id}/review")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<LeaveRequestDto> reviewLeave(

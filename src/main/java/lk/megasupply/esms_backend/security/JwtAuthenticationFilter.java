@@ -17,12 +17,12 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-@Component // Spring එකට මේක අඳුරගන්න Component එකක් විදිහට දානවා
+@Component // Registers this filter as a Spring-managed bean
 @RequiredArgsConstructor
 public class JwtAuthenticationFilter extends OncePerRequestFilter{
 
     private final JwtService jwtService;
-    // Database එකෙන් User ගේ විස්තර ගන්න මේක පාවිච්චි කරනවා (මේක අපි ඊළඟ පියවරේදී Config කරනවා)
+    // Loads user details from the database to validate the authenticated user
     private final UserDetailsService userDetailsService;
 
     @Override
@@ -32,57 +32,53 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter{
             @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
 
-        // 1. Request එකේ "Authorization" කියන Header එක ගන්නවා
+        // 1. Read the Authorization header from the request
         final String authHeader = request.getHeader("Authorization");
         final String jwt;
         final String username;
 
-        // 2. Header එකක් නැත්නම් හෝ ඒක "Bearer " වලින් පටන් ගන්නේ නැත්නම්, මේක ටෝකන් එකක් නෙවෙයි.
-        // ඒ නිසා ඊළඟ ෆිල්ටර් එකට යන්න දෙනවා (මෙතනින් එහාට මුකුත් කරන්නේ නෑ)
+        // 2. If the header is missing or does not start with "Bearer ", skip JWT validation
+        // and pass the request to the next filter
         if (authHeader == null || !authHeader.startsWith("Bearer ")) {
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 3. "Bearer " කියන කෑල්ල අයින් කරලා, ටෝකන් එක විතරක් කපාගන්නවා (අකුරු 7කට පස්සේ තියෙන ටික)
+        // 3. Remove the "Bearer " prefix (first 7 characters) to extract the token
         jwt = authHeader.substring(7);
 
-        // 4. අපේ JwtService එක හරහා ටෝකන් එකෙන් Username එක අරගන්නවා
+        // 4. Extract the username from the JWT using JwtService
         try {
             username = jwtService.extractUsername(jwt);
         } catch (JwtException e) {
-            // ඊළඟ ෆිල්ටර් එකට යැව්වාම Spring Security මගින් මෙය 401 Unauthorized ලෙස යවයි
+            // Continue without authentication so Spring Security returns 401 Unauthorized
             filterChain.doFilter(request, response);
             return;
         }
 
-        // 5. Username එකක් තියෙනවා නම් සහ, මේ කෙනා තාම පද්ධතියට ලොග් වෙලා නැත්නම් විතරක් ඉස්සරහට යනවා
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
+            try {
+                UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
 
-            // Database එකෙන් User ගේ විස්තර ටික ගන්නවා
-            UserDetails userDetails = this.userDetailsService.loadUserByUsername(username);
-
-            // 6. ටෝකන් එක හරියටම වලංගුද කියලා බලනවා
-            if (jwtService.isTokenValid(jwt, userDetails)) {
-
-                // ටෝකන් එක වලංගු නම්, Spring Security එකට කියනවා "මේ කෙනා හරි, මෙයාව ඇතුලට ගන්න" කියලා
-                UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
-                        userDetails,
-                        null,
-                        userDetails.getAuthorities()
-                );
-
-                // Request එකේ අමතර විස්තර (IP Address, Web Browser එක වගේ දේවල්) Token එකට එකතු කරනවා
-                authToken.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request)
-                );
-
-                // Spring Security Context එකට මේ අලුත් Token එක දානවා (දැන් එයා ලොග් වෙලා ඉන්නේ)
-                SecurityContextHolder.getContext().setAuthentication(authToken);
+                // Allow access only if the account is active (isEnabled) and the token is valid
+                if (userDetails.isEnabled() && jwtService.isTokenValid(jwt, userDetails)) {
+                    UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
+                            userDetails,
+                            null,
+                            userDetails.getAuthorities()
+                    );
+                    authToken.setDetails(
+                            new WebAuthenticationDetailsSource().buildDetails(request)
+                    );
+                    SecurityContextHolder.getContext().setAuthentication(authToken);
+                }
+            } catch (org.springframework.security.core.userdetails.UsernameNotFoundException e) {
+                filterChain.doFilter(request, response);
+                return;
             }
         }
 
-        // 7. ඔක්කොම හරි නම් (හෝ වැරදි නම්) අනිවාර්යයෙන්ම Request එක ඊළඟ පියවරට යවනවා
+        // 7. Continue passing the request down the filter chain
         filterChain.doFilter(request, response);
     }
 }

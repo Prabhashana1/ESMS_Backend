@@ -86,6 +86,11 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
 
+        var auth = org.springframework.security.core.context.SecurityContextHolder.getContext().getAuthentication();
+        if (!isActive && auth != null && user.getUsername().equals(auth.getName())) {
+            throw new lk.megasupply.esms_backend.exception.BadRequestException("You cannot deactivate your own logged-in Owner account.");
+        }
+
         user.setActive(isActive);
         User updatedUser = userRepository.save(user);
         return mapToDto(updatedUser);

@@ -41,15 +41,15 @@ public class UserController {
         return ResponseEntity.ok(userService.updateUser(id, userUpdateDto));
     }
 
-    // Delete වෙනුවට - User Status එක Active හෝ Deactivate කිරීම
-    // උදාහරණ: PATCH /api/v1/users/1/status?isActive=false
+    // Activate or deactivate a user instead of permanently deleting
+    // Example: PATCH /api/v1/users/1/status?isActive=false
     @PatchMapping("/{id}/status")
     public ResponseEntity<UserDto> changeUserStatus(@PathVariable Long id, @RequestParam boolean isActive) {
         return ResponseEntity.ok(userService.changeUserStatus(id, isActive));
     }
 
-    // Password එක වෙනස් කිරීම සඳහා වෙනම Endpoint එකක්
-    // උදාහරණ: PUT /api/v1/users/1/password
+    // Separate endpoint for resetting a user's password
+    // Example: PUT /api/v1/users/1/password
     @PutMapping("/{id}/password")
     public ResponseEntity<String> resetPassword(@PathVariable Long id, @RequestBody PasswordResetDto passwordResetDto) {
         userService.resetPassword(id, passwordResetDto);

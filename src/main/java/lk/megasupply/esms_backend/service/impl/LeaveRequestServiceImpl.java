@@ -29,7 +29,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
     private final AttendanceRepository attendanceRepository;
     private final PayrollRecordRepository payrollRecordRepository;
 
-    // Mega Supply Policy: Permanent සේවකයින්ට මාසිකව වැටුප් සහිත නිවාඩු 5ක් හිමිය
+    // Mega Supply Policy: Permanent employees get 5 paid off-days per month
     private static final int MONTHLY_FREE_OFF_DAYS = 5;
 
     @Override
@@ -207,7 +207,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
             throw new BadRequestException("Review status must be APPROVED or REJECTED.");
         }
 
-        // Approve කිරීමට පෙර Leave Balance නැවත පරීක්ෂා කිරීම
+        // Re-check leave balance before approving
         if (newStatus == RequestStatus.APPROVED) {
             PayrollRecord lockedPayroll = payrollRecordRepository
                     .findByUserIdAndPayrollYearAndPayrollMonth(leave.getUser().getId(), leave.getStartDate().getYear(), leave.getStartDate().getMonthValue())
@@ -231,7 +231,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
                 throw new BadRequestException("Cannot approve: Employee only has " + balance.getRemainingMedicalDays() + " Medical leave day(s) remaining.");
             }
 
-            // Full-day leave එකක් Approve වූ විට Attendance Table එකට ON_LEAVE ලෙස Sync කිරීම
+            // Sync approved full-day leave records as ON_LEAVE in the attendance table
             if (leave.getTotalDays() >= 1.0) {
                 syncAttendanceAsOnLeave(leave.getUser(), leave.getStartDate(), leave.getEndDate());
             }
@@ -259,7 +259,7 @@ public class LeaveRequestServiceImpl implements LeaveRequestService {
                         .date(current)
                         .workingHours(0.0)
                         .overtimeHours(0.0)
-                        .locationValid(true)
+                        .locationValid(false)
                         .status(AttendanceStatus.ON_LEAVE)
                         .build();
                 attendanceRepository.save(onLeaveRecord);

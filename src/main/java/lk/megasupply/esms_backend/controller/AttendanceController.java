@@ -2,7 +2,9 @@ package lk.megasupply.esms_backend.controller;
 
 import jakarta.validation.Valid;
 import lk.megasupply.esms_backend.dto.AttendanceDto;
+import lk.megasupply.esms_backend.dto.AttendancePunchRequestDto;
 import lk.megasupply.esms_backend.dto.ManualAttendanceRequestDto;
+import lk.megasupply.esms_backend.dto.ShopHolidayRequestDto;
 import lk.megasupply.esms_backend.service.AttendanceService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -13,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/attendance")
@@ -21,21 +24,22 @@ public class AttendanceController {
 
     private final AttendanceService attendanceService;
 
-    // සේවකයා Check-In වීම
     @PostMapping("/check-in")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
-    public ResponseEntity<AttendanceDto> checkIn(Authentication authentication) {
-        return ResponseEntity.ok(attendanceService.checkIn(authentication.getName()));
+    public ResponseEntity<AttendanceDto> checkIn(
+            Authentication authentication,
+            @Valid @RequestBody AttendancePunchRequestDto punchDto) {
+        return ResponseEntity.ok(attendanceService.checkIn(authentication.getName(), punchDto));
     }
 
-    // සේවකයා Check-Out වීම
     @PostMapping("/check-out")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
-    public ResponseEntity<AttendanceDto> checkOut(Authentication authentication) {
-        return ResponseEntity.ok(attendanceService.checkOut(authentication.getName()));
+    public ResponseEntity<AttendanceDto> checkOut(
+            Authentication authentication,
+            @Valid @RequestBody AttendancePunchRequestDto punchDto) {
+        return ResponseEntity.ok(attendanceService.checkOut(authentication.getName(), punchDto));
     }
 
-    // අද දවසේ සේවකයාගේ attendance තත්ත්වය බැලීම
     @GetMapping("/today")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<AttendanceDto> getTodayAttendance(Authentication authentication) {
@@ -46,7 +50,6 @@ public class AttendanceController {
         return ResponseEntity.ok(dto);
     }
 
-    // සේවකයාගේ මාසික attendance ඉතිහාසය
     @GetMapping("/my-history")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<List<AttendanceDto>> getMyHistory(
@@ -56,7 +59,7 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.getMyMonthlyAttendance(authentication.getName(), year, month));
     }
 
-    // OWNER ONLY: නිශ්චිත දිනයක සියලුම සේවකයින්ගේ attendance
+    // to check selected date attendance
     @GetMapping("/daily")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<AttendanceDto>> getDailyAttendance(
@@ -64,7 +67,6 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.getDailyAttendance(date));
     }
 
-    // OWNER ONLY: නිශ්චිත සේවකයෙකුගේ මාසික attendance ඉතිහාසය
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<AttendanceDto>> getUserHistory(
@@ -74,10 +76,16 @@ public class AttendanceController {
         return ResponseEntity.ok(attendanceService.getUserMonthlyAttendance(userId, year, month));
     }
 
-    // OWNER ONLY: අතින් ලකුණු කිරීම (Manual Entry / Override)
+
     @PostMapping("/manual")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<AttendanceDto> manualMark(@Valid @RequestBody ManualAttendanceRequestDto dto) {
         return ResponseEntity.ok(attendanceService.manualMark(dto));
+    }
+
+    @PostMapping("/shop-holiday")
+    @PreAuthorize("hasRole('OWNER')")
+    public ResponseEntity<Map<String, Object>> markShopHoliday(@Valid @RequestBody ShopHolidayRequestDto dto) {
+        return ResponseEntity.ok(attendanceService.markShopHoliday(dto));
     }
 }

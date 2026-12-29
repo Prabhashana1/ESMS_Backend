@@ -21,6 +21,10 @@ public class AttendanceDto {
     private LocalDate date;
     private LocalTime checkInTime;
     private LocalTime checkOutTime;
+    private Double checkInLatitude;
+    private Double checkInLongitude;
+    private Double checkOutLatitude;
+    private Double checkOutLongitude;
     private Double workingHours;
     private Double overtimeHours;
     private String status;

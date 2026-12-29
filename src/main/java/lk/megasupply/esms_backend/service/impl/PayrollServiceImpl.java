@@ -73,7 +73,7 @@ public class PayrollServiceImpl implements PayrollService {
                     .findByUserIdAndPayrollYearAndPayrollMonth(user.getId(), year, month)
                     .orElse(null);
 
-            // CONFIRMED හෝ PAID වූ records නැවත overwrite නොකරයි (Audit Safety)
+            // Do not overwrite CONFIRMED or PAID payroll records (audit safety)
             if (existing != null && existing.getStatus() != PayrollStatus.DRAFT) {
                 continue;
             }
@@ -94,13 +94,25 @@ public class PayrollServiceImpl implements PayrollService {
             List<Attendance> attendances = attendanceRepository
                     .findByUserIdAndDateBetweenOrderByDateDesc(user.getId(), monthStart, monthEnd);
 
+            LocalDate today = LocalDate.now();
             double presentDays = 0.0;
+            double holidayDays = 0.0;
             double totalOtHours = 0.0;
             for (Attendance a : attendances) {
+                // Block payroll if a past attendance record has check-in without check-out
+                if (a.getCheckInTime() != null && a.getCheckOutTime() == null && a.getDate().isBefore(today)) {
+                    throw new BadRequestException(
+                            user.getFullName() + " has a missing check-out on " + a.getDate() +
+                                    ". Please edit the attendance record before generating payroll."
+                    );
+                }
+
                 if (a.getStatus() == AttendanceStatus.ON_TIME || a.getStatus() == AttendanceStatus.LATE) {
                     presentDays += 1.0;
                 } else if (a.getStatus() == AttendanceStatus.HALF_DAY) {
                     presentDays += 0.5;
+                } else if (a.getStatus() == AttendanceStatus.HOLIDAY) {
+                    holidayDays += 1.0;
                 }
                 if (a.getOvertimeHours() != null && a.getOvertimeHours() > 0) {
                     totalOtHours += a.getOvertimeHours();
@@ -149,10 +161,10 @@ public class PayrollServiceImpl implements PayrollService {
             if (structure.getEmploymentType() == EmploymentType.PERMANENT) {
                 totalWorkingDays = daysInMonth - MONTHLY_OFF_DAYS;
                 basicOrDailyEarnings = structure.getBasicSalary().setScale(2, RoundingMode.HALF_UP);
-
+                // Count paid shop holidays (HOLIDAY) under paidLeaveDays for permanent employees
+                paidLeaveDays += holidayDays;
                 double coveredDays = presentDays + paidLeaveDays;
                 noPayDays = Math.max(0.0, totalWorkingDays - coveredDays);
-
                 BigDecimal perDayRate = basicOrDailyEarnings.divide(BigDecimal.valueOf(totalWorkingDays), 6, RoundingMode.HALF_UP);
                 noPayDeduction = perDayRate.multiply(BigDecimal.valueOf(noPayDays)).setScale(2, RoundingMode.HALF_UP);
             } else {

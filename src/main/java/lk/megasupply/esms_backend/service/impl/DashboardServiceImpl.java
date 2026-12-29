@@ -53,7 +53,7 @@ public class DashboardServiceImpl implements DashboardService {
 
         int unconfiguredSalaryCount = 0;
         for (User u : allUsers) {
-            if (u.isActive()) {
+            if (u.isActive() && u.getRole() == Role.EMPLOYEE) {
                 activeEmployees++;
                 if (!configuredUserIds.contains(u.getId())) {
                     unconfiguredSalaryCount++;
@@ -61,11 +61,11 @@ public class DashboardServiceImpl implements DashboardService {
             }
         }
 
-        // 2. Today's Attendance Breakdown
+        // 2. Today's Attendance Breakdown (Active Employees Only)
         List<Attendance> todayRecords = attendanceRepository.findByDate(today);
         int onTime = 0, late = 0, halfDay = 0, onLeave = 0, markedPresentOrLeave = 0;
         for (Attendance a : todayRecords) {
-            if (a.getUser() == null || !a.getUser().isActive()) continue;
+            if (a.getUser() == null || !a.getUser().isActive() || a.getUser().getRole() != Role.EMPLOYEE) continue;
             if (a.getStatus() == AttendanceStatus.ON_TIME) {
                 onTime++;
                 markedPresentOrLeave++;
@@ -75,7 +75,7 @@ public class DashboardServiceImpl implements DashboardService {
             } else if (a.getStatus() == AttendanceStatus.HALF_DAY) {
                 halfDay++;
                 markedPresentOrLeave++;
-            } else if (a.getStatus() == AttendanceStatus.ON_LEAVE) {
+            } else if (a.getStatus() == AttendanceStatus.ON_LEAVE || a.getStatus() == AttendanceStatus.HOLIDAY) {
                 onLeave++;
                 markedPresentOrLeave++;
             }

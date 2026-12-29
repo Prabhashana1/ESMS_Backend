@@ -13,15 +13,15 @@ public interface PayrollRecordRepository extends JpaRepository<PayrollRecord, Lo
 
     Optional<PayrollRecord> findByUserIdAndPayrollYearAndPayrollMonth(Long userId, int payrollYear, int payrollMonth);
 
-    // Owner ට මාසය අනුව Payroll ලැයිස්තුව ගැනීමට
+    // Get all payroll records for a given month (Owner)
     List<PayrollRecord> findByPayrollYearAndPayrollMonthOrderByUserFullNameAsc(int payrollYear, int payrollMonth);
 
-    // Owner ට මාසය + Status අනුව Filter කිරීමට
+    // Filter payroll records by month and status (Owner)
     List<PayrollRecord> findByPayrollYearAndPayrollMonthAndStatusOrderByUserFullNameAsc(
             int payrollYear, int payrollMonth, PayrollStatus status
     );
 
-    // Employee ට තමන්ගේ CONFIRMED & PAID Payslips පමණක් ගැනීමට
+    // Get only CONFIRMED and PAID payslips for an employee
     List<PayrollRecord> findByUserUsernameAndStatusInOrderByPayrollYearDescPayrollMonthDesc(
             String username, List<PayrollStatus> statuses
     );

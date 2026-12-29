@@ -23,7 +23,7 @@ public class PayrollController {
 
     private final PayrollService payrollService;
 
-    // OWNER: Generate (or refresh DRAFT) monthly payroll
+
     @PostMapping("/generate")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<PayrollRecordDto>> generateMonthlyPayroll(
@@ -31,7 +31,7 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.generateMonthlyPayroll(dto.getYear(), dto.getMonth()));
     }
 
-    // OWNER: Month-wise payroll sheet with optional status filter
+
     @GetMapping
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<PayrollRecordDto>> getMonthlyPayroll(
@@ -41,7 +41,7 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.getMonthlyPayroll(year, month, status));
     }
 
-    // OWNER: Update Repair & Other Allowances (DRAFT only)
+
     @PutMapping("/{id}/allowances")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<PayrollRecordDto> updateAllowances(
@@ -50,7 +50,6 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.updateAllowances(id, dto));
     }
 
-    // OWNER: Transition payroll status (DRAFT -> CONFIRMED -> PAID)
     @PatchMapping("/{id}/status")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<PayrollRecordDto> updateStatus(
@@ -59,7 +58,7 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.updateStatus(id, dto));
     }
 
-    // OWNER: Confirm all DRAFT records for a month
+
     @PatchMapping("/confirm-all")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<PayrollRecordDto>> confirmAllDrafts(
@@ -68,7 +67,7 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.confirmAllDrafts(year, month));
     }
 
-    // EMPLOYEE / OWNER: Own released payslips (with optional year/month filter)
+
     @GetMapping("/my")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<List<PayrollRecordDto>> getMyPayslips(
@@ -78,7 +77,7 @@ public class PayrollController {
         return ResponseEntity.ok(payrollService.getMyPayslips(authentication.getName(), year, month));
     }
 
-    // OWNER & EMPLOYEE: Download / Preview A4 JasperReports PDF Payslip
+
     @GetMapping("/{id}/payslip")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<byte[]> downloadPayslipPdf(

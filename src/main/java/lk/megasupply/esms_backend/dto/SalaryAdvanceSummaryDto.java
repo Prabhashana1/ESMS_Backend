@@ -18,8 +18,8 @@ public class SalaryAdvanceSummaryDto {
     private int month;
     private String employmentType;
     private boolean salaryStructureConfigured;
-    private boolean payrollLocked;   // අදාළ මාසයේ Payroll සෑදී ඇත්නම් true
-    private String payrollStatus;    // NONE, DRAFT, CONFIRMED, හෝ PAID
+    private boolean payrollLocked;   // True if payroll is already generated for this month
+    private String payrollStatus;    // NONE, DRAFT, CONFIRMED, or PAID
     private BigDecimal maxMonthlyLimit;
     private BigDecimal approvedTotal;
     private BigDecimal pendingTotal;

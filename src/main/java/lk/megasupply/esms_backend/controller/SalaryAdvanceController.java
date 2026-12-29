@@ -20,7 +20,7 @@ public class SalaryAdvanceController {
 
     private final SalaryAdvanceService salaryAdvanceService;
 
-    // Employee තමන්ගේ Salary Advance එකක් ඉල්ලුම් කිරීම
+
     @PostMapping
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<SalaryAdvanceDto> requestAdvance(
@@ -29,14 +29,13 @@ public class SalaryAdvanceController {
         return new ResponseEntity<>(salaryAdvanceService.requestAdvance(authentication.getName(), dto), HttpStatus.CREATED);
     }
 
-    // Employee ගේ තමන්ගේ Advances ඉතිහාසය
     @GetMapping("/my")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<List<SalaryAdvanceDto>> getMyAdvances(Authentication authentication) {
         return ResponseEntity.ok(salaryAdvanceService.getMyAdvances(authentication.getName()));
     }
 
-    // Employee ගේ මාසික Advance Limit සාරාංශය
+
     @GetMapping("/my-summary")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<SalaryAdvanceSummaryDto> getMySummary(
@@ -49,7 +48,7 @@ public class SalaryAdvanceController {
         return ResponseEntity.ok(salaryAdvanceService.getMyAdvanceSummary(authentication.getName(), targetYear, targetMonth));
     }
 
-    // Employee ගේ PENDING Advance Request එකක් Cancel කිරීම
+
     @DeleteMapping("/{id}")
     @PreAuthorize("hasAnyRole('OWNER', 'EMPLOYEE')")
     public ResponseEntity<Void> cancelMyAdvance(
@@ -59,7 +58,7 @@ public class SalaryAdvanceController {
         return ResponseEntity.noContent().build();
     }
 
-    // OWNER ONLY: සියලුම Salary Advances බැලීම
+
     @GetMapping
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<List<SalaryAdvanceDto>> getAllAdvances(
@@ -67,7 +66,7 @@ public class SalaryAdvanceController {
         return ResponseEntity.ok(salaryAdvanceService.getAllAdvances(status));
     }
 
-    // OWNER ONLY: ඕනෑම සේවකයෙකුගේ මාසික Advance Limit බැලීම
+
     @GetMapping("/summary/{userId}")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<SalaryAdvanceSummaryDto> getUserSummary(
@@ -80,14 +79,14 @@ public class SalaryAdvanceController {
         return ResponseEntity.ok(salaryAdvanceService.getUserAdvanceSummary(userId, targetYear, targetMonth));
     }
 
-    // OWNER ONLY: කඩේදීම දෙන Cash Advance එකක් කෙලින්ම APPROVED ලෙස සටහන් කිරීම
+
     @PostMapping("/owner-create")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<SalaryAdvanceDto> createByOwner(@Valid @RequestBody OwnerSalaryAdvanceCreateDto dto) {
         return new ResponseEntity<>(salaryAdvanceService.createByOwner(dto), HttpStatus.CREATED);
     }
 
-    // OWNER ONLY: Pending Advance එකක් Approve හෝ Reject කිරීම
+
     @PatchMapping("/{id}/review")
     @PreAuthorize("hasRole('OWNER')")
     public ResponseEntity<SalaryAdvanceDto> reviewAdvance(

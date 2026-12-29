@@ -34,9 +34,9 @@ public class SalaryAdvanceServiceImpl implements SalaryAdvanceService {
     private final SalaryStructureRepository salaryStructureRepository;
     private final PayrollRecordRepository payrollRecordRepository;
 
-    // Permanent සේවකයින්ට Basic Salary එකෙන් 50% උපරිම Advance Limit එක
+    // Maximum monthly advance limit for permanent staff: 50% of basic salary
     private static final BigDecimal PERMANENT_MAX_RATIO = new BigDecimal("0.50");
-    // Daily Wage සේවකයින්ට දින 10ක Daily Rate එක උපරිම Advance Limit එක
+    // Maximum monthly advance limit for daily wage staff: 10 times the daily rate
     private static final BigDecimal DAILY_WAGE_MAX_DAYS = BigDecimal.valueOf(10);
 
     @Override
@@ -174,7 +174,7 @@ public class SalaryAdvanceServiceImpl implements SalaryAdvanceService {
             throw new BadRequestException("Review status must be APPROVED or REJECTED.");
         }
 
-        // Approve කිරීමට පෙර Payroll සෑදී තිබේද සහ Limit පරීක්ෂා කිරීම (Reject කිරීම සැමවිටම ඉඩ දේ)
+        // Check payroll lock and advance limit before approving (rejection is always allowed)
         if (newStatus == RequestStatus.APPROVED) {
             validatePayrollNotProcessed(advance.getUser(), advance.getDeductionYear(), advance.getDeductionMonth());
             validateAmountAgainstLimit(
@@ -191,7 +191,7 @@ public class SalaryAdvanceServiceImpl implements SalaryAdvanceService {
         return mapToDto(saved);
     }
 
-    // Payroll Period Lock Validation: අදාළ මාසයට Payroll සෑදී ඇත්නම් Advance ගැනීම වළක්වයි
+    // Payroll period lock: block advances if payroll is already generated for that month
     private void validatePayrollNotProcessed(User user, int year, int month) {
         PayrollRecord existingPayroll = payrollRecordRepository
                 .findByUserIdAndPayrollYearAndPayrollMonth(user.getId(), year, month)
