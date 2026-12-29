@@ -30,7 +30,7 @@ public class PayslipReportService {
 
     public byte[] generatePayslipPdf(PayrollRecord record, SalaryStructure structure) {
         try {
-            // Pre-compiled Payslip.jasper file එක Load කිරීම (try-with-resources මඟින් stream එක ආරක්ෂිතව වැසේ)
+            // Load pre-compiled Payslip.jasper file (try-with-resources safely closes the stream)
             ClassPathResource resource = new ClassPathResource("reports/Payslip.jasper");
             JasperReport jasperReport;
             try (InputStream reportStream = resource.getInputStream()) {

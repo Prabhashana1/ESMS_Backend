@@ -10,19 +10,19 @@ import java.util.List;
 @Repository
 public interface SalaryAdvanceRepository extends JpaRepository<SalaryAdvance, Long> {
 
-    // සේවකයාගේ තමන්ගේ Advances (අලුත්ම ඒවා මුලින්)
+    // Get an employee's own salary advances (newest first)
     List<SalaryAdvance> findByUserUsernameOrderByCreatedAtDesc(String username);
 
-    // Owner ට සියලුම Advances බැලීමට
+    // Get all salary advances (Owner)
     List<SalaryAdvance> findAllByOrderByCreatedAtDesc();
 
-    // Status අනුව Filter කිරීම
+    // Filter salary advances by status
     List<SalaryAdvance> findByStatusOrderByCreatedAtDesc(RequestStatus status);
 
-    // නිශ්චිත මාසයක සේවකයාගේ Advance Limit ගණනය කිරීමට
+    // Get an employee's advances for a specific month to calculate the advance limit
     List<SalaryAdvance> findByUserIdAndDeductionYearAndDeductionMonth(Long userId, int deductionYear, int deductionMonth);
 
-    // Payroll ගණනයේදී අදාළ මාසයේ APPROVED Advances පමණක් ගැනීමට
+    // Get only APPROVED advances for a specific month for payroll calculation
     List<SalaryAdvance> findByUserIdAndDeductionYearAndDeductionMonthAndStatus(
             Long userId, int deductionYear, int deductionMonth, RequestStatus status
     );

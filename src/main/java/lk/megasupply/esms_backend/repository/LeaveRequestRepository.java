@@ -13,19 +13,19 @@ import java.util.List;
 @Repository
 public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long> {
 
-    // සේවකයාගේ තමන්ගේ Leave Requests (අලුත්ම ඒවා මුලින්)
+    // Get an employee's own leave requests (newest first)
     List<LeaveRequest> findByUserUsernameOrderByRequestedAtDesc(String username);
 
-    // Owner ට සියලුම Leave Requests බැලීමට
+    // Get all leave requests (Owner)
     List<LeaveRequest> findAllByOrderByRequestedAtDesc();
 
-    // Status අනුව Filter කිරීම (PENDING, APPROVED, REJECTED)
+    // Filter leave requests by status (PENDING, APPROVED, REJECTED)
     List<LeaveRequest> findByStatusOrderByRequestedAtDesc(RequestStatus status);
 
-    // වසරක Leave Balance ගණනය කිරීමට අදාළ සේවකයාගේ වසරේ ඉල්ලීම් ගැනීම
+    // Get an employee's leave requests for a year to calculate leave balance
     List<LeaveRequest> findByUserIdAndStartDateBetween(Long userId, LocalDate yearStart, LocalDate yearEnd);
 
-    // එකම දිනවලට Overlap වන Pending හෝ Approved Leave තිබේදැයි පරීක්ෂා කිරීම
+    // Check if there is an overlapping PENDING or APPROVED leave for the date range
     @Query("SELECT CASE WHEN COUNT(l) > 0 THEN true ELSE false END FROM LeaveRequest l " +
             "WHERE l.user.id = :userId AND l.status IN :statuses " +
             "AND l.startDate <= :endDate AND l.endDate >= :startDate")
@@ -36,7 +36,7 @@ public interface LeaveRequestRepository extends JpaRepository<LeaveRequest, Long
             @Param("statuses") List<RequestStatus> statuses
     );
 
-    // Payroll ගණනයේදී අදාළ මාසය තුළ Approved වූ නිවාඩු ලබාගැනීමට
+    // Get approved leaves overlapping a month for payroll calculation
     @Query("SELECT l FROM LeaveRequest l WHERE l.user.id = :userId AND l.status = :status " +
             "AND l.startDate <= :monthEnd AND l.endDate >= :monthStart")
     List<LeaveRequest> findApprovedLeavesInMonth(

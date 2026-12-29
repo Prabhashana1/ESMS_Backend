@@ -5,5 +5,6 @@ public enum AttendanceStatus {
     LATE,
     HALF_DAY,
     ABSENT,
-    ON_LEAVE
+    ON_LEAVE,
+    HOLIDAY
 }
